@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>💖 Love Letter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: #000;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* TEKS */
+        .text-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-text {
+            position: absolute;
+            font-size: clamp(1.2rem, 5vw, 2.8rem);
+            font-weight: 900;
+            background: linear-gradient(45deg, #fff, #ffcccc, #fff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 3px;
+            white-space: nowrap;
+            text-align: center;
+            animation: shimmer 2s ease infinite, fallDown 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+
+        .sub-text {
+            position: absolute;
+            bottom: 22%;
+            font-size: clamp(0.7rem, 2vw, 1.2rem);
+            color: #ff99cc;
+            letter-spacing: 2px;
+            opacity: 0;
+            animation: fadeIn 1s ease 0.5s forwards;
+        }
+
+        .hint {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.8rem;
+            z-index: 10;
+            pointer-events: none;
+            animation: blink 2s infinite;
+        }
+
+        /* PARTIKEL KLIK */
+        .click-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 5;
+            animation: floatUp linear forwards;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes fallDown {
+            0% { top: -100px; opacity: 0; transform: rotate(-15deg) scale(0.5); }
+            60% { opacity: 1; transform: rotate(-3deg) scale(1.05); }
+            80% { transform: rotate(-6deg) scale(0.95); }
+            100% { top: 50%; opacity: 1; transform: rotate(-5deg) scale(1); }
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 0.9; }
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0); opacity: 1; }
+            100% { transform: translateY(-120vh) scale(1.5); opacity: 0; }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="text-overlay">
+        <div class="main-text" id="loveText">TE AMO</div>
+        <div class="sub-text">♡ INFINITO ♡</div>
+    </div>
+
+    <div class="hint">✨ klik di mana aja ✨</div>
+
+    <script>
+        // ========== CANVAS SETUP ==========
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let mouse = { x: undefined, y: undefined };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // ========== PARTIKEL BACKGROUND ==========
+        class Particle {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * canvas.height;
+            }
+
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -10;
+                this.size = Math.random() * 3 + 1;
+                this.speedY = Math.random() * 1 + 0.3;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random() * 0.6 + 0.2;
+                this.color = Math.random() > 0.5 ? 
+                    `rgba(255, ${Math.floor(Math.random() * 100)}, ${Math.floor(Math.random() * 150 + 100)}, ${this.opacity})` :
+                    `rgba(255, 255, 255, ${this.opacity})`;
+                this.pulse = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX + Math.sin(this.pulse) * 0.3;
+                this.pulse += 0.02;
+
+                if (this.y > canvas.height + 10) {
+                    this.reset();
+                }
+
+                // Pantul dari sisi
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = 'rgba(255, 0, 100, 0.5)';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Buat 80 partikel background
+        for (let i = 0; i < 80; i++) {
+            particles.push(new Particle());
+        }
+
+        // ========== HATI DI CANVAS ==========
+        function drawHeart(ctx, x, y, size, alpha = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(size / 20, size / 20);
+            ctx.globalAlpha = alpha;
+            
+            ctx.beginPath();
+            ctx.moveTo(0, 5);
+            ctx.bezierCurveTo(-8, 0, -15, -8, -5, -15);
+            ctx.bezierCurveTo(0, -20, 10, -8, 15, -5);
+            ctx.bezierCurveTo(20, -2, 15, 10, 0, 20);
+            ctx.bezierCurveTo(-15, 10, -20, -2, -10, -8);
+            ctx.bezierCurveTo(-5, -12, 0, -8, 0, 5);
+            
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 25);
+            gradient.addColorStop(0, 'rgba(255, 0, 100, 1)');
+            gradient.addColorStop(0.5, 'rgba(255, 0, 150, 0.8)');
+            gradient.addColorStop(1, 'rgba(255, 50, 150, 0.2)');
+            
+            ctx.fillStyle = gradient;
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = 'rgba(255, 0, 100, 0.8)';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        // ========== ANIMASI LOOP ==========
+        let time = 0;
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Update & draw partikel
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            // Gambar hati besar di tengah dengan detak
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const beat = 1 + Math.sin(time * 5) * 0.08;
+            const floatY = Math.sin(time * 1.5) * 8;
+            
+            drawHeart(ctx, centerX, centerY + floatY, 180 * beat, 0.9);
+            
+            // Hati kecil mengelilingi
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2 + time * 0.5;
+                const distance = 150 + Math.sin(time * 2 + i) * 20;
+                const hx = centerX + Math.cos(angle) * distance;
+                const hy = centerY + Math.sin(angle) * distance;
+                drawHeart(ctx, hx, hy, 25, 0.5);
+            }
+
+            time += 0.016;
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // ========== INTERAKSI KLIK ==========
+        const loveText = document.getElementById('loveText');
+        const messages = [
+            "TE AMO",
+            "I LOVE YOU",
+            "YOU ARE MY WORLD",
+            "♡ INFINITO ♡",
+            "KAMU CANTIK",
+            "MY EVERYTHING",
+            "You is my favorite people in the world",
+            "I'm very lucky to have you girlfriend",
+            "KAMU SEMPURNA",
+            "AKU SAYANG KAMU",
+            "FOREVER YOURS",
+            "MY SOULMATE 💖"
+        ];
+
+        let index = 0;
+
+        function animasiTeksJatuh() {
+            loveText.style.animation = 'none';
+            loveText.offsetHeight;
+            loveText.style.animation = 'fallDown 0.8s cubic-bezier(0.22, 0.61, 0.36, 1) forwards, shimmer 2s ease infinite';
+        }
+
+        document.body.addEventListener('click', function(e) {
+            // Ganti teks
+            index = (index + 1) % messages.length;
+            loveText.textContent = messages[index];
+            animasiTeksJatuh();
+
+            // Partikel klik
+            buatClickParticle(e.clientX, e.clientY);
+        });
+
+        function buatClickParticle(x, y) {
+            const emot = ['💕', '💖', '💗', '💘', '💝', '❤️', '✨', '🩷'];
+            for (let i = 0; i < 5; i++) {
+                const p = document.createElement('span');
+                p.className = 'click-particle';
+                p.textContent = emot[Math.floor(Math.random() * emot.length)];
+                p.style.left = (x + (Math.random() - 0.5) * 40) + 'px';
+                p.style.top = (y + (Math.random() - 0.5) * 20) + 'px';
+                p.style.fontSize = (Math.random() * 20 + 12) + 'px';
+                p.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                p.style.animationDelay = Math.random() * 0.3 + 's';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 3000);
+            }
+        }
+    </script>
+</body>
+</html>
